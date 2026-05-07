@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Header from "../[components]/Header";
+import Sidebar from "../[components]/sidebar/Sidebar";
 
 export const metadata: Metadata = {
   title: "Video Chat",
@@ -12,13 +13,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="w-full ">
-      <Header/>
-      <div className={` h-full w-full antialiased grid grid-cols-12 `}>
+    <div className="w-full min-h-screen! flex flex-col ">
+      <Header />
+      <div className={`min-h-full! w-full antialiased grow grid grid-cols-12 `}>
         <div className="min-h-full col-span-9">
           <div className="vc-main">{children}</div>
         </div>
-        <div className="vc-sidebar col-span-3">sidebar</div>
+        <div className="vc-sidebar col-span-3 min-h-full">
+          <Sidebar />
+        </div>
       </div>
     </div>
   );

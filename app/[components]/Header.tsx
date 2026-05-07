@@ -2,7 +2,7 @@ import Image from "next/image";
 
 const Header = () => {
   return (
-    <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center">
+    <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center h-[140px] row-span-2">
       <span className="">
         <Image src="/mask-group.svg" alt="Video Chat" width={65} height={65} />
       </span>
