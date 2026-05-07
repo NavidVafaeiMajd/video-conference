@@ -1,0 +1,93 @@
+import Image from "next/image";
+
+const Header = () => {
+  return (
+    <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center">
+      <span className="">
+        <Image src="/mask-group.svg" alt="Video Chat" width={65} height={65} />
+      </span>
+      <div className="">
+        <h2 className="text-2xl font-bold">
+          [Internal] Weekly Report Marketing + Sales{" "}
+        </h2>
+        <span className="text-base text-secondary">
+          June 12th, 2022 | 11:00 AM{" "}
+        </span>
+      </div>
+      <div className="flex gap-5">
+        <div>
+          <span className="flex">
+            {" "}
+            <Image
+              src="/user.png"
+              className="rounded-full bg-cover border-background  border-4 "
+              alt="User"
+              width={55}
+              height={55}
+            />
+            <Image
+              src="/user.png"
+              className="rounded-full bg-cover border-background border-4 -ml-6"
+              alt="User"
+              width={55}
+              height={55}
+            />
+            <Image
+              src="/user.png"
+              className="rounded-full bg-cover border-background border-4 -ml-6"
+              alt="User"
+              width={55}
+              height={55}
+            />
+            <Image
+              src="/user.png"
+              className="rounded-full bg-cover border-background border-4 -ml-6"
+              alt="User"
+              width={55}
+              height={55}
+            />
+            <span className="bg-secondaryBack text-blueText flex justify-center items-center w-[55px] h-[55px] -ml-6 rounded-full border-background border-4 ">
+              +9
+            </span>
+          </span>
+        </div>
+        <div className="text-blueText bg-secondaryBack max-w-[211px] max-h-[55px] rounded-full flex p-6 justify-center items-center">
+          <Image
+            src="/link.svg"
+            alt="User"
+            width={34}
+            height={34}
+            className="w-20!"
+          />
+          <h2 className="w-1! h-5! bg-blueText! mx-2" />
+          <span className="overflow-hidden">
+            dujhfghjgfuhfdghsuygfhuisygifsduhgihjsog
+          </span>
+        </div>
+      </div>
+      <div className="bg-[#242737] flex justify-between items-center gap-5 w-[366px] rounded-full px-8 h-[80px]">
+        <div className="flex gap-5">
+          <Image
+            src="/user.png"
+            className="rounded-full mask-cover border-background  "
+            alt="User"
+            width={55}
+            height={55}
+          />
+          <div>
+            <h3>Adam Joseph</h3>
+            <p className="text-secondary">Moderator</p>
+          </div>
+        </div>
+        <Image
+          src="/option.svg"
+          alt="User"
+          width={5}
+          height={20}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default Header;
