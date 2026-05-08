@@ -16,10 +16,8 @@ export default function RootLayout({
     <div className="w-full min-h-screen! flex flex-col ">
       <Header />
       <div className={`min-h-full! w-full antialiased grow grid grid-cols-12 `}>
-        <div className="min-h-full col-span-9">
-          <div className="vc-main">{children}</div>
-        </div>
-        <div className="vc-sidebar col-span-3 min-h-full">
+        <div className="min-h-full col-span-9">{children}</div>
+        <div className="vc-sidebar col-span-3 min-h-full shadow-sm shadow-shadow">
           <Sidebar />
         </div>
       </div>

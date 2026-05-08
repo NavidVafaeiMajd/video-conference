@@ -65,7 +65,7 @@ const Header = () => {
           </span>
         </div>
       </div>
-      <div className="bg-[#242737] flex justify-between items-center gap-5 w-[366px] rounded-full px-8 h-[80px]">
+      <div className="bg-thirdBack flex justify-between items-center gap-5 w-[366px] rounded-full px-8 h-[80px]">
         <div className="flex gap-5">
           <Image
             src="/user.png"
@@ -79,12 +79,7 @@ const Header = () => {
             <p className="text-secondary">Moderator</p>
           </div>
         </div>
-        <Image
-          src="/option.svg"
-          alt="User"
-          width={5}
-          height={20}
-        />
+        <Image src="/option.svg" alt="User" width={5} height={20} />
       </div>
     </div>
   );
