@@ -13,11 +13,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="w-full min-h-screen! flex flex-col ">
+    <div className="w-full max-h-screen! min-h-screen! flex flex-col ">
       <Header />
-      <div className={`min-h-full! w-full antialiased grow grid grid-cols-12 `}>
-        <div className="min-h-full col-span-9">{children}</div>
-        <div className="vc-sidebar col-span-3 min-h-full shadow-sm shadow-shadow">
+      <div
+        className={`min-h-full!  w-full antialiased grow grid grid-cols-12 `}
+      >
+        <div className="max-h-full min-h-full! col-span-9">{children}</div>
+        <div className="vc-sidebar col-span-3 max-h-full min-h-full! h-full! shadow-sm shadow-shadow grid grid-rows-12 ">
           <Sidebar />
         </div>
       </div>

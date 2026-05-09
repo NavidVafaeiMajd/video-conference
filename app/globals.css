@@ -7,7 +7,7 @@
   --secondary-color: #9f9f9f;
   --secondary-back: #1e2757;
   --third-back: #242737;
-  --main-back: 1C1F2E;
+  --main-back: #1C1F2E;
   --blue: #1a71ff;
 }
 
@@ -30,7 +30,28 @@
     --foreground: #ededed;
   }
 }
+/* width */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
+/* Track */
+::-webkit-scrollbar-track {
+  border-radius: 100vh;
+}
+
+/* Handle */
+::-webkit-scrollbar-thumb {
+  background: #1a71ff;
+  border-radius: 100vh;
+  border: 4px solid #1a71ff;
+}
+
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0 ;
+}
 body {
   background: var(--background);
   color: var(--foreground);

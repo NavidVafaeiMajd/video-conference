@@ -1,0 +1,39 @@
+import Image from "next/image";
+
+const Participants = () => {
+  return (
+    <>
+      <div className="flex justify-between bg-background p-3 rounded-full">
+        <div className="flex items-center gap-4">
+          {" "}
+          <Image
+            src="/user.png"
+            className="rounded-full mask-cover border-background  "
+            alt="User"
+            width={55}
+            height={55}
+          />
+          <h2>Jack Anderson</h2>
+        </div>
+        <div className="flex gap-3">
+          <Image
+            src="/Mic=On.svg"
+            className="rounded-full mask-cover border-background  "
+            alt="User"
+            width={24}
+            height={24}
+          />
+          <Image
+            src="/Video=On.svg"
+            className="rounded-full mask-cover border-background  "
+            alt="User"
+            width={24}
+            height={24}
+          />
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Participants;
