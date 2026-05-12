@@ -2,27 +2,15 @@
 import { useEffect, useRef } from "react";
 import MainMicBTN from "./mainMicBTN";
 
-const VideoSec = () => {
+const VideoSec = ({ localStream  }: { localStream?: any }) => {
+  console.log("localStream in VideoSec:", localStream);
   const localVideo = useRef<HTMLVideoElement | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const initMedia = async () => {
-    const stream = await navigator?.mediaDevices?.getUserMedia({
-      video: true,
-      audio: true,
-    });
+useEffect(() => {
+  if (localVideo.current && localStream) {
+    localVideo.current.srcObject = localStream;
+  }
+}, [localStream]);
 
-    localStreamRef.current = stream;
-
-    if (localVideo.current) {
-      localVideo.current.srcObject = stream;
-    }
-    console.log(stream);
-  };
-
-  useEffect(() => {
-    initMedia();
-  }, []);
- 
   return (
     <div className="relative max-w-[600] max-h-full! rounded-2xl flex-wrap  object-cover overflow-hidden">
       <div className="absolute z-10 bottom-0 right-0 flex w-full justify-between items-end p-5">
