@@ -16,7 +16,6 @@ const socket = io("http://localhost:9000", {
 const Page = () => {
   const deviceRef = useRef<mediasoupClient.Device | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
-  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   let producerTransport = useRef<mediasoupClient.types.Transport | null>(null);
   let consumerTransport = [];
   const rtpCapabilitiesRef =
@@ -50,6 +49,10 @@ const Page = () => {
       videoGoogleStartBitrate: 1000,
     },
   });
+
+  ///////////////////////////////////////
+  // start stream video local camera/audio
+  /////////////////////////////////
 
   const streamSuccess = (stream) => {
     const track = stream.getVideoTracks()[0];
@@ -95,6 +98,11 @@ const Page = () => {
       console.log(error.message);
     }
   };
+
+  //////////////////////////////
+  ///connect transport
+  ////////////////////////
+
   const connectSendTransport = async () => {
     const producer = await producerTransport.current?.produce(
       paramsRef.current,
@@ -107,6 +115,10 @@ const Page = () => {
       console.log("transport closed");
     });
   };
+
+  //////////////////////////////
+  ///create transport
+  ////////////////////////
   const createSendTransport = async () => {
     const transportOptions = await new Promise((resolve) => {
       socket.emit(
@@ -153,6 +165,7 @@ const Page = () => {
             },
             ({ id, producersExist }) => {
               callback({ id });
+              //////get here in line 237
               if (producersExist) getProducers();
             },
           );
@@ -224,11 +237,18 @@ const Page = () => {
   const getProducers = () => {
     socket.emit("getProducers", (producersId) => {
       producersId.forEach((id) => {
+        /////////////////////
+        //////here we consume for each producer each 
+        //////////////////
         signalNewConsumerTransport(id);
       });
     });
   };
 
+  /////////////
+  ///connect consumer transport
+  /////////////////////
+  
   const connectRecvTransport = async (
     consumerTransport,
     producerId,
