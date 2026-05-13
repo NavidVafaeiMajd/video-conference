@@ -18,10 +18,9 @@ const Page = () => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   let producerTransport = useRef<mediasoupClient.types.Transport | null>(null);
-  let consumerTransport = []
-const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
-  null,
-);
+  let consumerTransport = [];
+  const rtpCapabilitiesRef =
+    useRef<mediasoupClient.types.RtpCapabilities | null>(null);
   const [items, setItems] = useState([]);
 
   const searchParams = useSearchParams();
@@ -67,19 +66,18 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
     joinRoom();
   };
 
-  const joinRoom =  () => {
+  const joinRoom = () => {
     socket.emit("joinRoom", { roomName }, async (data) => {
       console.log("Joined room:", data);
       rtpCapabilitiesRef.current = data.rtpCapabilities;
 
       await createDevice();
     });
-
   };
   const getLocalStream = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
+        audio: true,
         video: {
           width: {
             min: 640,
@@ -108,7 +106,6 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
     producer?.on("transportclose", () => {
       console.log("transport closed");
     });
-    
   };
   const createSendTransport = async () => {
     const transportOptions = await new Promise((resolve) => {
@@ -169,7 +166,10 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
 
   const createDevice = async () => {
     try {
-      console.log("Received router RTP capabilities:", rtpCapabilitiesRef.current);
+      console.log(
+        "Received router RTP capabilities:",
+        rtpCapabilitiesRef.current,
+      );
 
       const device = new mediasoupClient.Device();
       await device.load({
@@ -203,7 +203,7 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
         try {
           socket.emit("transport-recv-connect", {
             dtlsParameters,
-            serverConsumerTransportId : transportOptions.id,
+            serverConsumerTransportId: transportOptions.id,
           });
 
           console.log("Recv transport connected");
@@ -274,7 +274,6 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
           { id: producerId, srcObject: new MediaStream([track]) },
         ]);
 
-
         socket.emit("consumer-resume", {
           serverConsumerId: params.serverConsumerId,
         });
@@ -283,16 +282,15 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
   };
 
   socket.on("producer-closed", ({ remoteProducerId }) => {
-    const producerToClose = consumerTransports.find(
+    const producerToClose = consumerTransport.find(
       (transportData) => transportData.producerId === remoteProducerId,
     );
     producerToClose.consumerTransport.close();
     producerToClose.consumer.close();
 
-    consumerTransports = consumerTransports.filter(
+    consumerTransport = consumerTransport.filter(
       (transportData) => transportData.producerId !== remoteProducerId,
     );
-
   });
 
   useEffect(() => {
@@ -309,7 +307,7 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
     };
   }, []);
 
-              console.log("items:", items);
+  console.log("items:", items);
 
   return (
     <div className="bg-mainBack! h-full! grow grid grid-cols-1 grid-rows-12 min-w-full! ">
@@ -318,10 +316,10 @@ const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
           className="gap-5 h-auto flex items-center justify-center overflow-auto"
           id="firstVideoSec"
         >
-          <VideoSec localStream={localStream} />
+          <VideoSec localStream={localStream} isYou muted />
 
           {items.map((item, index) => (
-            <VideoSec key={index} localStream={item.srcObject} />
+            <VideoSec key={index} muted={true} localStream={item.srcObject} />
           ))}
         </div>
 
