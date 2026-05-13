@@ -5,6 +5,8 @@ import Footer from "../[components]/footer/footer";
 import VideoSec from "../[components]/main/videoSec";
 import { useEffect, useRef, useState } from "react";
 import * as mediasoupClient from "mediasoup-client";
+import { useSearchParams } from "next/navigation";
+import { create } from "domain";
 
 const socket = io("http://localhost:9000", {
   autoConnect: false,
@@ -16,7 +18,16 @@ const Page = () => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   let producerTransport = useRef<mediasoupClient.types.Transport | null>(null);
-  let consumerTransport = useRef<mediasoupClient.types.Transport | null>(null);
+  let consumerTransport = []
+const rtpCapabilitiesRef = useRef<mediasoupClient.types.RtpCapabilities | null>(
+  null,
+);
+  const [items, setItems] = useState([]);
+
+  const searchParams = useSearchParams();
+
+  const roomName = searchParams.get("roomName");
+
   const paramsRef = useRef<any>({
     // mediasoup params
     encodings: [
@@ -52,8 +63,19 @@ const Page = () => {
       ...paramsRef.current,
     };
     setLocalStream(stream);
+
+    joinRoom();
   };
 
+  const joinRoom =  () => {
+    socket.emit("joinRoom", { roomName }, async (data) => {
+      console.log("Joined room:", data);
+      rtpCapabilitiesRef.current = data.rtpCapabilities;
+
+      await createDevice();
+    });
+
+  };
   const getLocalStream = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -75,34 +97,28 @@ const Page = () => {
       console.log(error.message);
     }
   };
-  const createDevice = async () => {
-    try {
-      const routerRtpCapabilities = await new Promise((resolve) => {
-        socket.emit("getRouterRtpCapabilities", (data: any) => {
-          resolve(data);
-        });
-      });
+  const connectSendTransport = async () => {
+    const producer = await producerTransport.current?.produce(
+      paramsRef.current,
+    );
 
-      console.log("Received router RTP capabilities:", routerRtpCapabilities);
-
-      const device = new mediasoupClient.Device();
-      await device.load({
-        routerRtpCapabilities:
-          routerRtpCapabilities as mediasoupClient.types.RtpCapabilities,
-      });
-      deviceRef.current = device;
-
-      console.log("Device loaded");
-    } catch (error) {
-      console.error("Error creating device:", error);
-    }
+    producer?.on("trackended", () => {
+      console.log("track ended");
+    });
+    producer?.on("transportclose", () => {
+      console.log("transport closed");
+    });
+    
   };
-
   const createSendTransport = async () => {
     const transportOptions = await new Promise((resolve) => {
-      socket.emit("createWebRtcTransport", { sender: true }, ({ params }) => {
-        resolve(params);
-      });
+      socket.emit(
+        "createWebRtcTransport",
+        { consumer: false },
+        ({ params }) => {
+          resolve(params);
+        },
+      );
     });
 
     console.log("Received transport options:", transportOptions);
@@ -138,8 +154,9 @@ const Page = () => {
               rtpParameters: parameters.rtpParameters,
               appData: parameters.appData,
             },
-            ({ id }) => {
+            ({ id, producersExist }) => {
               callback({ id });
+              if (producersExist) getProducers();
             },
           );
         } catch (err) {
@@ -147,24 +164,30 @@ const Page = () => {
         }
       },
     );
+    connectSendTransport();
   };
 
-  const connectSendTransport = async () => {
-    const producer = await producerTransport.current?.produce(
-      paramsRef.current,
-    );
+  const createDevice = async () => {
+    try {
+      console.log("Received router RTP capabilities:", rtpCapabilitiesRef.current);
 
-    producer?.on("trackended", () => {
-      console.log("track ended");
-    });
-    producer?.on("transportclose", () => {
-      console.log("transport closed");
-    });
+      const device = new mediasoupClient.Device();
+      await device.load({
+        routerRtpCapabilities: rtpCapabilitiesRef.current,
+      });
+      deviceRef.current = device;
+
+      createSendTransport();
+
+      console.log("Device loaded");
+    } catch (error) {
+      console.error("Error creating device:", error);
+    }
   };
 
-  const createRecvTransport = async () => {
+  const signalNewConsumerTransport = async (producerId: string) => {
     const transportOptions = await new Promise((resolve) => {
-      socket.emit("createWebRtcTransport", { sender: false }, ({ params }) => {
+      socket.emit("createWebRtcTransport", { consumer: true }, ({ params }) => {
         resolve(params);
       });
     });
@@ -180,6 +203,7 @@ const Page = () => {
         try {
           socket.emit("transport-recv-connect", {
             dtlsParameters,
+            serverConsumerTransportId : transportOptions.id,
           });
 
           console.log("Recv transport connected");
@@ -189,12 +213,34 @@ const Page = () => {
         }
       },
     );
+    connectRecvTransport(consumerTransport, producerId, transportOptions.id);
   };
 
-  const connectRecvTransport = async () => {
+  socket.on("new-producer", ({ producersId }) => {
+    console.log("New producer detected, fetching producers...");
+    signalNewConsumerTransport(producersId);
+  });
+
+  const getProducers = () => {
+    socket.emit("getProducers", (producersId) => {
+      producersId.forEach((id) => {
+        signalNewConsumerTransport(id);
+      });
+    });
+  };
+
+  const connectRecvTransport = async (
+    consumerTransport,
+    producerId,
+    serverConsumerTransportId,
+  ) => {
     socket.emit(
       "consume",
-      { rtpCapabilities: deviceRef.current!.rtpCapabilities },
+      {
+        rtpCapabilities: deviceRef.current!.rtpCapabilities,
+        remoteProducerId: producerId,
+        serverConsumerTransportId,
+      },
       async ({ params }) => {
         if (params.error) {
           console.error("Cannot consume:", params.error);
@@ -210,20 +256,44 @@ const Page = () => {
           rtpParameters: params.rtpParameters,
         });
 
-        console.log("Consumer created:", consumer);
+        consumerTransport = [
+          ...consumerTransport,
+          {
+            consumerTransport,
+            serverConsumerTransportId: params.id,
+            producerId: params.producerId,
+            consumer,
+          },
+        ];
 
+        console.log("Consumer created:", consumer);
         const { track } = consumer || {};
 
-        if (track) {
-          setRemoteStream( new MediaStream([track]));
-          // Handle the remote stream (e.g., display it in a video element)
-          console.log("Remote stream created:", remoteStream);
-        }
-            socket.emit("consumer-resume");
+        setItems([
+          ...items,
+          { id: producerId, srcObject: new MediaStream([track]) },
+        ]);
 
+
+        socket.emit("consumer-resume", {
+          serverConsumerId: params.serverConsumerId,
+        });
       },
     );
   };
+
+  socket.on("producer-closed", ({ remoteProducerId }) => {
+    const producerToClose = consumerTransports.find(
+      (transportData) => transportData.producerId === remoteProducerId,
+    );
+    producerToClose.consumerTransport.close();
+    producerToClose.consumer.close();
+
+    consumerTransports = consumerTransports.filter(
+      (transportData) => transportData.producerId !== remoteProducerId,
+    );
+
+  });
 
   useEffect(() => {
     socket.connect();
@@ -232,17 +302,6 @@ const Page = () => {
       console.log("connected:", socket.id);
 
       await getLocalStream();
-
-      await createDevice();
-
-      await createSendTransport();
-
-      await connectSendTransport();
-
-      await createRecvTransport();
-
-      await connectRecvTransport()
-      
     });
     return () => {
       socket.off("connect");
@@ -250,14 +309,22 @@ const Page = () => {
     };
   }, []);
 
+              console.log("items:", items);
+
   return (
     <div className="bg-mainBack! h-full! grow grid grid-cols-1 grid-rows-12 min-w-full! ">
       <div className="row-span-10 w-full! p-3 flex flex-col gap-5">
-        <div className="gap-5 h-auto flex items-center justify-center overflow-auto">
+        <div
+          className="gap-5 h-auto flex items-center justify-center overflow-auto"
+          id="firstVideoSec"
+        >
           <VideoSec localStream={localStream} />
+
+          {items.map((item, index) => (
+            <VideoSec key={index} localStream={item.srcObject} />
+          ))}
         </div>
 
-        <VideoSec localStream={remoteStream} />
         <div className="gap-5 h-auto flex items-center justify-center overflow-auto"></div>
       </div>
 
