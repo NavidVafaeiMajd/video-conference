@@ -48,7 +48,7 @@ const CameraBTN = () => {
             height="28"
             viewBox="0 0 28 28"
             fill="none"
-            className="bg-secondaryBack w-[60px] h-[60px] rounded-full p-4"
+            className="bg-secondaryBack! w-[60px] h-[60px] rounded-full p-4"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path

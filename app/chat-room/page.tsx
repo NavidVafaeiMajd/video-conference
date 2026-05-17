@@ -351,7 +351,7 @@ const Page = () => {
 
   return (
     <div className="bg-mainBack! h-full! grow grid grid-cols-1 grid-rows-12 min-w-full! ">
-      <div className="row-span-10 w-full! p-3 flex flex-col gap-5">
+      <div className="row-span-10 w-full! p-3 flex flex-col items-center justify-center gap-5">
         <div
           className="gap-5 h-auto flex items-center justify-center overflow-auto"
           id="firstVideoSec"

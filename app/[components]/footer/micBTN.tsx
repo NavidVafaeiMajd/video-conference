@@ -1,7 +1,7 @@
 "use client";
 
 const MicBTN = () => {
-  const active = true;
+  const active = false;
 
   if (active) {
     return (
