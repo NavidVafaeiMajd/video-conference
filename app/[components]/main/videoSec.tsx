@@ -5,21 +5,36 @@ import MainMicBTN from "./mainMicBTN";
 const VideoSec = ({
   localStream,
   isYou = false,
-  muted=false,
+  muted = false,
 }: {
   localStream?: any;
   isYou?: boolean;
-  muted?:boolean
+  muted?: boolean;
 }) => {
   console.log("localStream in VideoSec:", localStream);
   const localVideo = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    if (localVideo.current && localStream) {
-      localVideo.current.srcObject = localStream;
-    }
-  }, [localStream]);
+useEffect(() => {
+  const video = localVideo.current;
+  if (!video || !localStream) return;
 
-  console.log(muted);
+  const current = video.srcObject as MediaStream | null;
+
+  if (current?.id === localStream.id) return;
+
+  video.srcObject = localStream;
+
+  const play = async () => {
+    try {
+      await video.play();
+    } catch (e: any) {
+      if (e.name !== "AbortError") {
+        console.error(e);
+      }
+    }
+  };
+
+  play();
+}, [localStream]);
   return (
     <div className="relative max-w-[600] max-h-full! rounded-2xl flex-wrap  object-cover overflow-hidden">
       <div className="absolute z-10 bottom-0 right-0 flex w-full justify-between items-end p-5">
@@ -39,8 +54,8 @@ const VideoSec = ({
         className="bg-white w-full h-full! object-cover!"
         autoPlay
         playsInline
-        preload="false"
         muted={muted}
+        preload="false"
       />
     </div>
   );

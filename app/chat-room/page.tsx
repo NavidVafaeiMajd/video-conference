@@ -17,10 +17,13 @@ const Page = () => {
   const deviceRef = useRef<mediasoupClient.Device | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   let producerTransport = useRef<mediasoupClient.types.Transport | null>(null);
-  let consumerTransport = [];
+  const consumerTransports = useRef<any[]>([]);
+  const recvTransportRef = useRef<mediasoupClient.types.Transport | null>(null);
   const rtpCapabilitiesRef =
     useRef<mediasoupClient.types.RtpCapabilities | null>(null);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState<
+    Array<{ id: string; srcObject: MediaStream }>
+  >([]);
 
   const searchParams = useSearchParams();
 
@@ -207,10 +210,10 @@ const Page = () => {
 
     console.log("Received recv transport options:", transportOptions);
 
-    consumerTransport.current = deviceRef.current?.createRecvTransport(
+    recvTransportRef.current = deviceRef.current?.createRecvTransport(
       transportOptions as mediasoupClient.types.TransportOptions,
     );
-    consumerTransport.current?.on(
+    recvTransportRef.current?.on(
       "connect",
       async ({ dtlsParameters }, callback, errBack) => {
         try {
@@ -226,19 +229,21 @@ const Page = () => {
         }
       },
     );
-    connectRecvTransport(consumerTransport, producerId, transportOptions.id);
+    connectRecvTransport(
+      recvTransportRef.current,
+      producerId,
+      transportOptions.id,
+    );
   };
 
-  socket.on("new-producer", ({ producersId }) => {
-    console.log("New producer detected, fetching producers...");
-    signalNewConsumerTransport(producersId);
-  });
+  // NOTE: avoid attaching listeners that access refs during render —
+  // listeners are set up inside useEffect below.
 
   const getProducers = () => {
     socket.emit("getProducers", (producersId) => {
       producersId.forEach((id) => {
         /////////////////////
-        //////here we consume for each producer each 
+        //////here we consume for each producer each
         //////////////////
         signalNewConsumerTransport(id);
       });
@@ -248,9 +253,9 @@ const Page = () => {
   /////////////
   ///connect consumer transport
   /////////////////////
-  
+
   const connectRecvTransport = async (
-    consumerTransport,
+    recvTransport,
     producerId,
     serverConsumerTransportId,
   ) => {
@@ -263,35 +268,31 @@ const Page = () => {
       },
       async ({ params }) => {
         if (params.error) {
-          console.error("Cannot consume:", params.error);
+          console.error(params.error);
           return;
         }
 
-        console.log("Received consumer parameters:", params);
-
-        const consumer = await consumerTransport?.current?.consume({
+        const consumer = await recvTransport.consume({
           id: params.id,
           producerId: params.producerId,
           kind: params.kind,
           rtpParameters: params.rtpParameters,
         });
 
-        consumerTransport = [
-          ...consumerTransport,
+        consumerTransports.current.push({
+          consumerTransport: recvTransport,
+          serverConsumerTransportId: params.id,
+          producerId: params.producerId,
+          consumer,
+        });
+
+        const stream = new MediaStream([consumer.track]);
+        setItems((prev) => [
+          ...prev,
           {
-            consumerTransport,
-            serverConsumerTransportId: params.id,
-            producerId: params.producerId,
-            consumer,
+            id: producerId,
+            srcObject: stream,
           },
-        ];
-
-        console.log("Consumer created:", consumer);
-        const { track } = consumer || {};
-
-        setItems([
-          ...items,
-          { id: producerId, srcObject: new MediaStream([track]) },
         ]);
 
         socket.emit("consumer-resume", {
@@ -301,18 +302,6 @@ const Page = () => {
     );
   };
 
-  socket.on("producer-closed", ({ remoteProducerId }) => {
-    const producerToClose = consumerTransport.find(
-      (transportData) => transportData.producerId === remoteProducerId,
-    );
-    producerToClose.consumerTransport.close();
-    producerToClose.consumer.close();
-
-    consumerTransport = consumerTransport.filter(
-      (transportData) => transportData.producerId !== remoteProducerId,
-    );
-  });
-
   useEffect(() => {
     socket.connect();
 
@@ -320,9 +309,40 @@ const Page = () => {
       console.log("connected:", socket.id);
 
       await getLocalStream();
+
+      socket.on("new-producer", ({ producerId }) => {
+        console.log("new producer:", producerId);
+        signalNewConsumerTransport(producerId);
+      });
+
+      socket.on("producer-closed", ({ remoteProducerId }) => {
+        console.log("producer closed:", remoteProducerId);
+
+        const producerToClose = consumerTransports.current.find(
+          (t) => t.producerId === remoteProducerId,
+        );
+
+        if (!producerToClose) return;
+
+        try {
+          producerToClose.consumer?.close();
+          producerToClose.consumerTransport?.close();
+        } catch (e) {
+          console.error("error closing consumer:", e);
+        }
+
+        // remove from ref
+        consumerTransports.current = consumerTransports.current.filter(
+          (t) => t.producerId !== remoteProducerId,
+        );
+
+        // remove from UI
+        setItems((prev) => prev.filter((item) => item.id !== remoteProducerId));
+      });
     });
     return () => {
       socket.off("connect");
+      socket.off("producer-closed");
       socket.disconnect();
     };
   }, []);
@@ -339,7 +359,9 @@ const Page = () => {
           <VideoSec localStream={localStream} isYou muted />
 
           {items.map((item, index) => (
-            <VideoSec key={index} muted={true} localStream={item.srcObject} />
+            <>
+              <VideoSec key={index} localStream={item.srcObject} />
+            </>
           ))}
         </div>
 
