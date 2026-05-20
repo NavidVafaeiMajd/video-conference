@@ -10,7 +10,7 @@ import { create } from "domain";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../Header";
 
-const socket = io("wss://172.30.20.90:9000", {
+const socket = io("wss://192.168.1.20:9000", {
   autoConnect: false,
   secure: true,
   transports: ["websocket"],
@@ -22,6 +22,9 @@ const Room = ({ userInfo }) => {
   let producerTransport = useRef<mediasoupClient.types.Transport | null>(null);
   const consumerTransports = useRef<any[]>([]);
   const recvTransportRef = useRef<mediasoupClient.types.Transport | null>(null);
+
+const [isMuted, setIsMuted] = useState(false);
+const [isVideoOff, setIsVideoOff] = useState(false);
   const rtpCapabilitiesRef =
     useRef<mediasoupClient.types.RtpCapabilities | null>(null);
   type RemotePeer = {
@@ -32,6 +35,21 @@ const Room = ({ userInfo }) => {
     camera: boolean;
     isAdmin: boolean;
     srcObject: MediaStream;
+  };
+
+  const toggleAudio = () => {
+    const track = paramsRef.current.audioTrack;
+    if (!track) return;
+
+    track.enabled = !track.enabled;
+    setIsMuted(!track.enabled);
+  };
+  const toggleVideo = () => {
+    const track = paramsRef.current.videoTrack;
+    if (!track) return;
+console.log("toggle")
+    track.enabled = !track.enabled;
+    setIsVideoOff(!track.enabled);
   };
   const [peersMedia, setPeersMedia] = useState({});
   
@@ -399,6 +417,7 @@ const connectRecvTransport = async (
                   localStream={localStream}
                   userName={userInfo.name}
                   isYou
+                  isVideoOff={isVideoOff}
                   muted={true}
                 />
 
@@ -423,7 +442,7 @@ const connectRecvTransport = async (
             </div>
 
             <div className="bg-background row-span-2">
-              <Footer />
+              <Footer toggleVideo={toggleVideo} isVideoOff={isVideoOff} />
             </div>
           </div>
         </div>
