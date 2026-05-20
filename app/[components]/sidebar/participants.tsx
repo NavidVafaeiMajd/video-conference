@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-const Participants = () => {
+const Participants = ({ peerInfo }) => {
   return (
     <>
       <div className="flex justify-between bg-background p-3 rounded-full">
@@ -13,7 +13,7 @@ const Participants = () => {
             width={55}
             height={55}
           />
-          <h2>Jack Anderson</h2>
+          <h2>{peerInfo.name}</h2>
         </div>
         <div className="flex gap-3">
           <Image

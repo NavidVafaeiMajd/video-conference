@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-const Header = () => {
+const Header = ({ userInfo }) => {
   return (
     <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center h-[140px] row-span-2">
       <span className="">
@@ -75,7 +75,7 @@ const Header = () => {
             height={55}
           />
           <div>
-            <h3>Adam Joseph</h3>
+            <h3>{userInfo.name}</h3>
             <p className="text-secondary">Moderator</p>
           </div>
         </div>

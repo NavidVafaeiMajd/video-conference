@@ -54,7 +54,7 @@ useEffect(() => {
         className="bg-white w-full h-full! object-cover!"
         autoPlay
         playsInline
-        muted={muted}
+        muted={muted?true:false}
         preload="false"
       />
     </div>

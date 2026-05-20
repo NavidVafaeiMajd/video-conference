@@ -2,7 +2,7 @@ import Image from "next/image";
 import Participants from "./participants";
 import Chats from "./chats";
 
-const Sidebar = () => {
+const Sidebar = ({ peers }) => {
   return (
     <>
       <div className=" h-full! row-span-10">
@@ -12,9 +12,10 @@ const Sidebar = () => {
           </div>
           <div className="bg-thirdBack grow max-h-full  p-5 overflow-auto ">
             <div className=" max-h-full overflow-auto flex flex-col gap-3  pr-2!">
-              <Participants />
-              <Participants />
-              <Participants />
+              {peers.map((peerInfo) => {
+                              return <Participants peerInfo={peerInfo} />;
+
+              })}
             </div>
           </div>
         </div>
@@ -33,7 +34,11 @@ const Sidebar = () => {
       </div>
 
       <div className="row-span-2 p-5 flex justify-center items-center">
-        <input type="text" placeholder="Type Something..." className="bg-thirdBack w-full! rounded-full p-5" />
+        <input
+          type="text"
+          placeholder="Type Something..."
+          className="bg-thirdBack w-full! rounded-full p-5"
+        />
       </div>
     </>
   );
