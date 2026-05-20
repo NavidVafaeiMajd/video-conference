@@ -10,7 +10,7 @@ import { create } from "domain";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../Header";
 
-const socket = io("wss://192.168.1.20:9000", {
+const socket = io("wss://172.30.20.90:9000", {
   autoConnect: false,
   secure: true,
   transports: ["websocket"],
@@ -24,9 +24,17 @@ const Room = ({ userInfo }) => {
   const recvTransportRef = useRef<mediasoupClient.types.Transport | null>(null);
   const rtpCapabilitiesRef =
     useRef<mediasoupClient.types.RtpCapabilities | null>(null);
-  const [items, setItems] = useState<
-    Array<{ id: string; srcObject: MediaStream }>
-  >([]);
+  type RemotePeer = {
+    producerId: string;
+    socketId: string;
+    name: string;
+    mic: boolean;
+    camera: boolean;
+    isAdmin: boolean;
+    srcObject: MediaStream;
+  };
+  const [peersMedia, setPeersMedia] = useState({});
+  
   const [peers, setPeers] = useState([]);
   const searchParams = useSearchParams();
 
@@ -61,13 +69,18 @@ const Room = ({ userInfo }) => {
   /////////////////////////////////
 
   const streamSuccess = (stream) => {
-    const track = stream.getVideoTracks()[0];
+    const videoTrack = stream.getVideoTracks()[0];
+    const audioTrack = stream.getAudioTracks()[0];
 
-    if (!track) {
+    if (!videoTrack) {
       throw new Error("No video track found");
     }
+    if (!audioTrack) {
+      throw new Error("No audio track found");
+    }
     paramsRef.current = {
-      track,
+      videoTrack,
+      audioTrack,
       ...paramsRef.current,
     };
     setLocalStream(stream);
@@ -113,9 +126,13 @@ const Room = ({ userInfo }) => {
   ////////////////////////
 
   const connectSendTransport = async () => {
-    const producer = await producerTransport.current?.produce(
-      paramsRef.current,
-    );
+    const producer = await producerTransport.current?.produce({
+      track: paramsRef.current.videoTrack,
+    });
+
+    await producerTransport.current?.produce({
+      track: paramsRef.current.audioTrack,
+    });
 
     producer?.on("trackended", () => {
       console.log("track ended");
@@ -260,54 +277,60 @@ const Room = ({ userInfo }) => {
   ///connect consumer transport
   /////////////////////
 
-  const connectRecvTransport = async (
-    recvTransport,
-    producerId,
-    serverConsumerTransportId,
-  ) => {
-    socket.emit(
-      "consume",
-      {
-        rtpCapabilities: deviceRef.current!.rtpCapabilities,
-        remoteProducerId: producerId,
-        serverConsumerTransportId,
-      },
-      async ({ params }) => {
-        if (params.error) {
-          console.error(params.error);
-          return;
+const connectRecvTransport = async (
+  recvTransport,
+  producerId,
+  serverConsumerTransportId,
+) => {
+  socket.emit(
+    "consume",
+    {
+      rtpCapabilities: deviceRef.current!.rtpCapabilities,
+      remoteProducerId: producerId,
+      serverConsumerTransportId,
+    },
+    async ({ params }) => {
+      if (params.error) return;
+
+      const consumer = await recvTransport.consume({
+        id: params.id,
+        producerId: params.producerId,
+        kind: params.kind,
+        rtpParameters: params.rtpParameters,
+      });
+
+      const track = consumer.track;
+      const socketId = params.peer.socketId;
+
+      setPeersMedia((prev) => {
+        const prevPeer = prev[socketId] || {
+          name: params.peer.name,
+          videoStream: new MediaStream(),
+          audioStream: new MediaStream(),
+        };
+
+        if (params.kind === "video") {
+          prevPeer.videoStream.addTrack(track);
         }
 
-        const consumer = await recvTransport.consume({
-          id: params.id,
-          producerId: params.producerId,
-          kind: params.kind,
-          rtpParameters: params.rtpParameters,
-        });
+        if (params.kind === "audio") {
+          prevPeer.audioStream.addTrack(track);
+        }
 
-        consumerTransports.current.push({
-          consumerTransport: recvTransport,
-          serverConsumerTransportId: params.id,
-          producerId: params.producerId,
-          consumer,
-        });
-
-        const stream = new MediaStream([consumer.track]);
-        setItems((prev) => [
+        return {
           ...prev,
-          {
-            id: producerId,
-            srcObject: stream,
-          },
-        ]);
+          [socketId]: prevPeer,
+        };
+      });
 
-        socket.emit("consumer-resume", {
-          serverConsumerId: params.serverConsumerId,
-        });
-      },
-    );
-  };
+      socket.emit("consumer-resume", {
+        serverConsumerId: params.serverConsumerId,
+      });
+    },
+  );
+};
 
+  console.log()
   useEffect(() => {
     socket.connect();
 
@@ -358,8 +381,6 @@ const Room = ({ userInfo }) => {
     };
   }, []);
 
-  console.log("peer", peers);
-
   return (
     <div className="w-full max-h-screen! min-h-screen! flex flex-col ">
       <Header userInfo={userInfo} />
@@ -374,23 +395,27 @@ const Room = ({ userInfo }) => {
                 className="gap-5 h-auto flex items-center justify-center overflow-auto"
                 id="firstVideoSec"
               >
-                <VideoSec localStream={localStream} isYou muted={true} />
+                <VideoSec
+                  localStream={localStream}
+                  userName={userInfo.name}
+                  isYou
+                  muted={true}
+                />
 
-                {items.map((item, index) => (
-                  <>
+                {Object.entries(peersMedia).map(([socketId, peer]) => (
+                  <div key={socketId}>
                     <VideoSec
-                      key={index}
-                      localStream={item.srcObject}
-                      muted={false}
+                      localStream={peer.videoStream}
+                      userName={peer.name}
                     />
-                    <video
-                      src={item.srcObject}
-                      className="bg-white w-full h-full! object-cover!"
+
+                    <audio
                       autoPlay
-                      playsInline
-                      preload="false"
+                      ref={(el) => {
+                        if (el) el.srcObject = peer.audioStream;
+                      }}
                     />
-                  </>
+                  </div>
                 ))}
               </div>
 
