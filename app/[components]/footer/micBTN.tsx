@@ -1,9 +1,8 @@
 "use client";
 
-const MicBTN = () => {
-  const active = false;
+const MicBTN = ({isMuted}) => {
 
-  if (active) {
+  if (!isMuted) {
     return (
       <>
         <svg

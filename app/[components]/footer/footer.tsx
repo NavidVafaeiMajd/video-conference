@@ -4,7 +4,7 @@ import MicBTN from "./micBTN";
 import MonitorBTN from "./monitorBTN";
 import ExitBTN from "./exitBTN";
 
-const Footer = ({ toggleVideo, isVideoOff }) => {
+const Footer = ({ toggleVideo, isVideoOff,isMuted, toggleAudio }) => {
   return (
     <div className="flex items-center justify-center h-full gap-4">
       <span
@@ -16,11 +16,19 @@ const Footer = ({ toggleVideo, isVideoOff }) => {
       >
         <CameraBTN isVideoOff={isVideoOff} />
       </span>
-      <MicBTN />
+      <span
+        onClick={() => {
+          toggleAudio();
+        }}
+        className="cursor-pointer
+"
+      >
+        <MicBTN isMuted={isMuted} />
+      </span>
       <MonitorBTN />
       <ExitBTN />
     </div>
   );
 };
- 
+
 export default Footer;

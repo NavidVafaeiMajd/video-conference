@@ -442,7 +442,12 @@ const connectRecvTransport = async (
             </div>
 
             <div className="bg-background row-span-2">
-              <Footer toggleVideo={toggleVideo} isVideoOff={isVideoOff} />
+              <Footer
+                toggleVideo={toggleVideo}
+                toggleAudio={toggleAudio}
+                isVideoOff={isVideoOff}
+                isMuted={isMuted}
+              />
             </div>
           </div>
         </div>
