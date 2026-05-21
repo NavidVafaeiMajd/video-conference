@@ -23,8 +23,8 @@ const Room = ({ userInfo }) => {
   const consumerTransports = useRef<any[]>([]);
   const recvTransportRef = useRef<mediasoupClient.types.Transport | null>(null);
 
-const [isMuted, setIsMuted] = useState(false);
-const [isVideoOff, setIsVideoOff] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isVideoOff, setIsVideoOff] = useState(false);
   const rtpCapabilitiesRef =
     useRef<mediasoupClient.types.RtpCapabilities | null>(null);
   type RemotePeer = {
@@ -47,16 +47,18 @@ const [isVideoOff, setIsVideoOff] = useState(false);
   const toggleVideo = () => {
     const track = paramsRef.current.videoTrack;
     if (!track) return;
-console.log("toggle")
+    console.log("toggle");
     track.enabled = !track.enabled;
     setIsVideoOff(!track.enabled);
   };
   const [peersMedia, setPeersMedia] = useState({});
-  
+
   const [peers, setPeers] = useState([]);
   const searchParams = useSearchParams();
 
   const roomName = searchParams.get("roomName");
+
+  const [isDisplay, setDisplay] = useState(false);
 
   const paramsRef = useRef<any>({
     // mediasoup params
@@ -117,6 +119,22 @@ console.log("toggle")
       });
     });
   };
+  const screenDisplay = async () => {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      audio: false,
+      video: true,
+    });
+        const displayTrack = stream.getVideoTracks()[0];
+    paramsRef.current = {
+      displayTrack,
+      ...paramsRef.current,
+    };
+
+             await producerTransport.current?.produce({
+               track: displayTrack,
+             });
+  };
+
   const getLocalStream = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -295,60 +313,60 @@ console.log("toggle")
   ///connect consumer transport
   /////////////////////
 
-const connectRecvTransport = async (
-  recvTransport,
-  producerId,
-  serverConsumerTransportId,
-) => {
-  socket.emit(
-    "consume",
-    {
-      rtpCapabilities: deviceRef.current!.rtpCapabilities,
-      remoteProducerId: producerId,
-      serverConsumerTransportId,
-    },
-    async ({ params }) => {
-      if (params.error) return;
+  const connectRecvTransport = async (
+    recvTransport,
+    producerId,
+    serverConsumerTransportId,
+  ) => {
+    socket.emit(
+      "consume",
+      {
+        rtpCapabilities: deviceRef.current!.rtpCapabilities,
+        remoteProducerId: producerId,
+        serverConsumerTransportId,
+      },
+      async ({ params }) => {
+        if (params.error) return;
 
-      const consumer = await recvTransport.consume({
-        id: params.id,
-        producerId: params.producerId,
-        kind: params.kind,
-        rtpParameters: params.rtpParameters,
-      });
+        const consumer = await recvTransport.consume({
+          id: params.id,
+          producerId: params.producerId,
+          kind: params.kind,
+          rtpParameters: params.rtpParameters,
+        });
 
-      const track = consumer.track;
-      const socketId = params.peer.socketId;
+        const track = consumer.track;
+        const socketId = params.peer.socketId;
 
-      setPeersMedia((prev) => {
-        const prevPeer = prev[socketId] || {
-          name: params.peer.name,
-          videoStream: new MediaStream(),
-          audioStream: new MediaStream(),
-        };
+        setPeersMedia((prev) => {
+          const prevPeer = prev[socketId] || {
+            name: params.peer.name,
+            videoStream: new MediaStream(),
+            audioStream: new MediaStream(),
+          };
 
-        if (params.kind === "video") {
-          prevPeer.videoStream.addTrack(track);
-        }
+          if (params.kind === "video") {
+            prevPeer.videoStream.addTrack(track);
+          }
 
-        if (params.kind === "audio") {
-          prevPeer.audioStream.addTrack(track);
-        }
+          if (params.kind === "audio") {
+            prevPeer.audioStream.addTrack(track);
+          }
 
-        return {
-          ...prev,
-          [socketId]: prevPeer,
-        };
-      });
+          return {
+            ...prev,
+            [socketId]: prevPeer,
+          };
+        });
 
-      socket.emit("consumer-resume", {
-        serverConsumerId: params.serverConsumerId,
-      });
-    },
-  );
-};
+        socket.emit("consumer-resume", {
+          serverConsumerId: params.serverConsumerId,
+        });
+      },
+    );
+  };
 
-  console.log()
+  console.log();
   useEffect(() => {
     socket.connect();
 
@@ -447,6 +465,7 @@ const connectRecvTransport = async (
                 toggleAudio={toggleAudio}
                 isVideoOff={isVideoOff}
                 isMuted={isMuted}
+                screenDisplay={screenDisplay}
               />
             </div>
           </div>
