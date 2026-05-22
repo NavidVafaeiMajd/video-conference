@@ -47,6 +47,12 @@ const Room = ({ userInfo }) => {
   const toggleVideo = () => {
     const track = paramsRef.current.videoTrack;
     if (!track) return;
+        socket.emit("update-user-data", {
+          name: userInfo.name,
+          mic: isMuted,
+          camera: isVideoOff,
+        });
+
     console.log("toggle");
     track.enabled = !track.enabled;
     setIsVideoOff(!track.enabled);
@@ -109,15 +115,19 @@ const Room = ({ userInfo }) => {
   };
 
   const joinRoom = () => {
-    socket.emit("joinRoom", { roomName, name: userInfo.name }, async (data) => {
-      console.log("Joined room:", data);
-      rtpCapabilitiesRef.current = data.rtpCapabilities;
+    socket.emit(
+      "joinRoom",
+      { roomName, name: userInfo.name, mic: isMuted, camera: isVideoOff },
+      async (data) => {
+        console.log("Joined room:", data);
+        rtpCapabilitiesRef.current = data.rtpCapabilities;
 
-      await createDevice();
-      socket.emit("getRoomPeers", (data) => {
-        setPeers(data);
-      });
-    });
+        await createDevice();
+        socket.emit("getRoomPeers", (data) => {
+          setPeers(data);
+        });
+      },
+    );
   };
   const screenDisplay = async () => {
     const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -341,10 +351,13 @@ const Room = ({ userInfo }) => {
         setPeersMedia((prev) => {
           const prevPeer = prev[socketId] || {
             name: params.peer.name,
+            mic: params.peer.mic,
+            camera: params.peer.camera,
             videoStream: new MediaStream(),
             audioStream: new MediaStream(),
           };
 
+          console.log("kind:",params.kind);
           if (params.kind === "video") {
             prevPeer.videoStream.addTrack(track);
           }
@@ -366,7 +379,6 @@ const Room = ({ userInfo }) => {
     );
   };
 
-  console.log();
   useEffect(() => {
     socket.connect();
 

@@ -23,13 +23,18 @@ const Participants = ({ peerInfo }) => {
             width={24}
             height={24}
           />
-          <Image
-            src="/Video=On.svg"
-            className="rounded-full mask-cover border-background  "
-            alt="User"
-            width={24}
-            height={24}
-          />
+          {peerInfo.camera && (
+            <>
+              {" "}
+              <Image
+                src="/Video=On.svg"
+                className="rounded-full mask-cover border-background  "
+                alt="User"
+                width={24}
+                height={24}
+              />
+            </>
+          )}
         </div>
       </div>
     </>
