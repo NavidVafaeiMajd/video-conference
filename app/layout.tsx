@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import JoinedProvider from "./[hooks]/joinContext";
+import UserInfoProvider from "./[hooks]/userInfoContext";
+import RoomProvider from "./[hooks]/roomNameContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,7 +30,13 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-screen! container m-auto">{children}</body>
+      <JoinedProvider>
+        <UserInfoProvider>
+          <RoomProvider>
+            <body className="min-h-screen! container m-auto">{children}</body>
+          </RoomProvider>
+        </UserInfoProvider>
+      </JoinedProvider>
     </html>
   );
 }

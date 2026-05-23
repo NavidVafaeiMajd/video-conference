@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Room from "../[components]/room/room";
 import { redirect, useSearchParams } from "next/navigation";
+import { useJoinedContext } from "../[hooks]/joinContext";
+import { useUserInfoContext } from "../[hooks]/userInfoContext";
 
 export default function Page() {
-  const [userInfo, setUserInfo] = useState({
-    name: "",
-  });
 
-  const [joined, setJoined] = useState(false);
+    const { userInfo, setUserInfo } = useUserInfoContext();
+
+  const { joined, setJoined } = useJoinedContext();
 
   const searchParams = useSearchParams();
 

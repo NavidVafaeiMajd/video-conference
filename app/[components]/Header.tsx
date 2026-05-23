@@ -1,19 +1,22 @@
 import Image from "next/image";
+import { useRoomContext } from "../[hooks]/roomNameContext";
 
 const Header = ({ userInfo }) => {
+  const { roomName } = useRoomContext();
   return (
     <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center h-[140px] row-span-2">
-      <span className="">
+      <div className="flex gap-5 justify-center items-center">
+              <span className="">
         <Image src="/mask-group.svg" alt="Video Chat" width={65} height={65} />
       </span>
       <div className="">
-        <h2 className="text-2xl font-bold">
-          [Internal] Weekly Report Marketing + Sales{" "}
-        </h2>
+        <h2 className="text-2xl font-bold">{roomName} </h2>
         <span className="text-base text-secondary">
           June 12th, 2022 | 11:00 AM{" "}
         </span>
       </div>
+      </div>
+
       <div className="flex gap-5">
         <div>
           <span className="flex">
