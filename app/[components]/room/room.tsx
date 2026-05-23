@@ -10,7 +10,7 @@ import { create } from "domain";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../Header";
 
-const socket = io("wss://192.168.1.20:9000", {
+const socket = io("https://172.30.20.71:9000", {
   autoConnect: false,
   secure: true,
   transports: ["websocket"],
@@ -23,8 +23,8 @@ const Room = ({ userInfo }) => {
   const consumerTransports = useRef<any[]>([]);
   const recvTransportRef = useRef<mediasoupClient.types.Transport | null>(null);
 
-  const [isMuted, setIsMuted] = useState(false);
-  const [isVideoOff, setIsVideoOff] = useState(false);
+  const [isVoice, setIsVoice] = useState(true);
+  const [isVideo, setIsVideo] = useState(true);
   const rtpCapabilitiesRef =
     useRef<mediasoupClient.types.RtpCapabilities | null>(null);
   type RemotePeer = {
@@ -37,26 +37,37 @@ const Room = ({ userInfo }) => {
     srcObject: MediaStream;
   };
 
-  const toggleAudio = () => {
-    const track = paramsRef.current.audioTrack;
-    if (!track) return;
+const toggleVideo = () => {
+  const track = paramsRef.current.videoTrack;
+  if (!track) return;
 
-    track.enabled = !track.enabled;
-    setIsMuted(!track.enabled);
-  };
-  const toggleVideo = () => {
-    const track = paramsRef.current.videoTrack;
-    if (!track) return;
-        socket.emit("update-user-data", {
-          name: userInfo.name,
-          mic: isMuted,
-          camera: isVideoOff,
-        });
+  const newEnabled = !track.enabled;
+  track.enabled = newEnabled;
 
-    console.log("toggle");
-    track.enabled = !track.enabled;
-    setIsVideoOff(!track.enabled);
-  };
+  setIsVideo(newEnabled);
+
+  socket.emit("update-user-data", {
+    name: userInfo.name,
+    mic: isVoice,
+    camera: newEnabled,
+  });
+};
+  
+const toggleAudio = () => {
+  const track = paramsRef.current.audioTrack;
+  if (!track) return;
+
+  const newEnabled = !track.enabled;
+  track.enabled = newEnabled;
+
+  setIsVoice(newEnabled);
+
+  socket.emit("update-user-data", {
+    name: userInfo.name,
+    mic: newEnabled,
+    camera: isVideo,
+  });
+};
   const [peersMedia, setPeersMedia] = useState({});
 
   const [peers, setPeers] = useState([]);
@@ -117,7 +128,7 @@ const Room = ({ userInfo }) => {
   const joinRoom = () => {
     socket.emit(
       "joinRoom",
-      { roomName, name: userInfo.name, mic: isMuted, camera: isVideoOff },
+      { roomName, name: userInfo.name, mic: isVoice, camera: isVideo },
       async (data) => {
         console.log("Joined room:", data);
         rtpCapabilitiesRef.current = data.rtpCapabilities;
@@ -134,15 +145,15 @@ const Room = ({ userInfo }) => {
       audio: false,
       video: true,
     });
-        const displayTrack = stream.getVideoTracks()[0];
+    const displayTrack = stream.getVideoTracks()[0];
     paramsRef.current = {
       displayTrack,
       ...paramsRef.current,
     };
 
-             await producerTransport.current?.produce({
-               track: displayTrack,
-             });
+    await producerTransport.current?.produce({
+      track: displayTrack,
+    });
   };
 
   const getLocalStream = async () => {
@@ -357,7 +368,7 @@ const Room = ({ userInfo }) => {
             audioStream: new MediaStream(),
           };
 
-          console.log("kind:",params.kind);
+          console.log("kind:", params.kind);
           if (params.kind === "video") {
             prevPeer.videoStream.addTrack(track);
           }
@@ -394,7 +405,29 @@ const Room = ({ userInfo }) => {
 
       socket.on("room-peers", (data) => {
         console.log("room peers:", data);
+
         setPeers(data);
+
+        setPeersMedia((prev) => {
+          const updated = { ...prev };
+
+          data.forEach((peer) => {
+            console.log("peeeeer", peer);
+            console.log("update", updated);
+            const socketId = peer.id;
+
+            if (updated[socketId]) {
+              updated[socketId] = {
+                ...updated[socketId],
+                name: peer.name,
+                mic: peer.mic,
+                camera: peer.camera,
+              };
+            }
+          });
+
+          return updated;
+        });
       });
 
       socket.on("producer-closed", ({ remoteProducerId }) => {
@@ -447,8 +480,8 @@ const Room = ({ userInfo }) => {
                   localStream={localStream}
                   userName={userInfo.name}
                   isYou
-                  isVideoOff={isVideoOff}
-                  muted={true}
+                  isVideoOff={isVideo}
+                  muted={isVoice}
                 />
 
                 {Object.entries(peersMedia).map(([socketId, peer]) => (
@@ -456,6 +489,8 @@ const Room = ({ userInfo }) => {
                     <VideoSec
                       localStream={peer.videoStream}
                       userName={peer.name}
+                      isVideoOff={peer.camera}
+                      muted={peer.mic}
                     />
 
                     <audio
@@ -475,8 +510,8 @@ const Room = ({ userInfo }) => {
               <Footer
                 toggleVideo={toggleVideo}
                 toggleAudio={toggleAudio}
-                isVideoOff={isVideoOff}
-                isMuted={isMuted}
+                isVideoOff={isVideo}
+                isMuted={isVoice}
                 screenDisplay={screenDisplay}
               />
             </div>

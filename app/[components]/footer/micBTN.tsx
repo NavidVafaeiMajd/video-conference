@@ -2,7 +2,7 @@
 
 const MicBTN = ({isMuted}) => {
 
-  if (!isMuted) {
+  if (isMuted) {
     return (
       <>
         <svg

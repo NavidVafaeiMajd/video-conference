@@ -2,7 +2,7 @@
 
 const CameraBTN = ({ isVideoOff }:{isVideoOff?:boolean}) => {
 
-  if (!isVideoOff) {
+  if (isVideoOff) {
     return (
       <>
         <svg

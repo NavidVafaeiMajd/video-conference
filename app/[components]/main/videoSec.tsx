@@ -47,7 +47,7 @@ const VideoSec = ({
         <span className="bg-black/30 rounded-full px-5 py-3 font-bold">
           {userName}
         </span>
-        <MainMicBTN />
+        {!muted ? <MainMicBTN /> : <>aloow</>}
       </div>
       {isYou && (
         <span className="right-0 bg-green-400/60 text-green-100 font-bold absolute px-3 py-4 m-2 rounded-full">
@@ -63,7 +63,7 @@ const VideoSec = ({
         muted={muted ? true : false}
         preload="false"
       />
-      {isVideoOff && (
+      {!isVideoOff && (
         <div className="bg-white absolute top-0 h-full w-full flex justify-center items-center">
           <Image
             src="/user.png"

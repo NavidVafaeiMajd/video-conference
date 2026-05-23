@@ -13,8 +13,7 @@ const Sidebar = ({ peers }) => {
           <div className="bg-thirdBack grow max-h-full  p-5 overflow-auto ">
             <div className=" max-h-full overflow-auto flex flex-col gap-3  pr-2!">
               {peers.map((peerInfo) => {
-                              return <Participants peerInfo={peerInfo} />;
-
+                return <Participants peerInfo={peerInfo} />;
               })}
             </div>
           </div>

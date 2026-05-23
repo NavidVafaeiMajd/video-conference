@@ -16,13 +16,14 @@ const Participants = ({ peerInfo }) => {
           <h2>{peerInfo.name}</h2>
         </div>
         <div className="flex gap-3">
-          <Image
+          {peerInfo.mic && (          <Image
             src="/Mic=On.svg"
             className="rounded-full mask-cover border-background  "
             alt="User"
             width={24}
             height={24}
-          />
+          />)}
+
           {peerInfo.camera && (
             <>
               {" "}
