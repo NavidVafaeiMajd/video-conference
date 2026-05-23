@@ -1,23 +1,38 @@
 import Image from "next/image";
 import { useRoomContext } from "../[hooks]/roomNameContext";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
 
 const Header = ({ userInfo }) => {
   const { roomName } = useRoomContext();
+  const [copied, setCopied] = useState(false);
+  const pathname = usePathname();
+  const fullUrl =typeof window !== "undefined" ? window.location.origin + pathname : "";
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
   return (
     <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center h-[140px] row-span-2">
       <div className="flex gap-5 justify-center items-center">
-              <span className="">
-        <Image src="/mask-group.svg" alt="Video Chat" width={65} height={65} />
-      </span>
-      <div className="">
-        <h2 className="text-2xl font-bold">{roomName} </h2>
-        <span className="text-base text-secondary">
-          June 12th, 2022 | 11:00 AM{" "}
+        <span className="">
+          <Image
+            src="/mask-group.svg"
+            alt="Video Chat"
+            width={65}
+            height={65}
+          />
         </span>
-      </div>
+        <div className="">
+          <h2 className="text-2xl font-bold">{roomName} </h2>
+          <span className="text-base text-secondary">
+            June 12th, 2022 | 11:00 AM{" "}
+          </span>
+        </div>
       </div>
 
-      <div className="flex gap-5">
+      <div className="flex gap-5 items-center">
         <div>
           <span className="flex">
             {" "}
@@ -54,7 +69,10 @@ const Header = ({ userInfo }) => {
             </span>
           </span>
         </div>
-        <div className="text-blueText bg-secondaryBack max-w-[211px] max-h-[55px] rounded-full flex p-6 justify-center items-center">
+        <div
+          className="text-blueText bg-secondaryBack max-w-[211px] max-h-[55px] rounded-full flex p-6 justify-center items-center overflow-hidden cursor-pointer"
+          onClick={copyLink}
+        >
           <Image
             src="/link.svg"
             alt="User"
@@ -63,10 +81,9 @@ const Header = ({ userInfo }) => {
             className="w-20!"
           />
           <h2 className="w-1! h-5! bg-blueText! mx-2" />
-          <span className="overflow-hidden">
-            dujhfghjgfuhfdghsuygfhuisygifsduhgihjsog
-          </span>
+          <span className="overflow-x-hidden overflow-y-hidden!">{fullUrl}</span>
         </div>
+        {copied && <>Copied</>}
       </div>
       <div className="bg-thirdBack flex justify-between items-center gap-5 w-[366px] rounded-full px-8 h-[80px]">
         <div className="flex gap-5">
