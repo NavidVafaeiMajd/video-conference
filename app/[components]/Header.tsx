@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useRoomContext } from "../[hooks]/roomNameContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const Header = ({ userInfo }) => {
@@ -13,6 +13,26 @@ const Header = ({ userInfo }) => {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(new Date());
+    }, 1000); // update every minute
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const formattedDate = now.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const formattedTime = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return (
     <div className="vc-header shadow-sm shadow-shadow p-5 flex justify-between items-center h-[140px] row-span-2">
       <div className="flex gap-5 justify-center items-center">
@@ -27,7 +47,7 @@ const Header = ({ userInfo }) => {
         <div className="">
           <h2 className="text-2xl font-bold">{roomName} </h2>
           <span className="text-base text-secondary">
-            June 12th, 2022 | 11:00 AM{" "}
+            {formattedDate} | {formattedTime}
           </span>
         </div>
       </div>
@@ -81,7 +101,9 @@ const Header = ({ userInfo }) => {
             className="w-20!"
           />
           <h2 className="w-1! h-5! bg-blueText! mx-2" />
-          <span className="overflow-x-hidden overflow-y-hidden!">{fullUrl}</span>
+          <span className="overflow-x-hidden overflow-y-hidden!">
+            {fullUrl}
+          </span>
         </div>
         {copied && <>Copied</>}
       </div>
