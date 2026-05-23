@@ -9,8 +9,11 @@ import { useSearchParams } from "next/navigation";
 import { create } from "domain";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../Header";
+import useGetMedia from "@/app/[hooks]/useGetMedia";
+import useTransport from "@/app/[hooks]/useTransport";
+import useConsume from "@/app/[hooks]/useConsume";
 
-const socket = io("https://172.30.20.71:9000", {
+const socket = io("https://192.168.1.20:9000", {
   autoConnect: false,
   secure: true,
   transports: ["websocket"],
@@ -37,37 +40,37 @@ const Room = ({ userInfo }) => {
     srcObject: MediaStream;
   };
 
-const toggleVideo = () => {
-  const track = paramsRef.current.videoTrack;
-  if (!track) return;
+  const toggleVideo = () => {
+    const track = paramsRef.current.videoTrack;
+    if (!track) return;
 
-  const newEnabled = !track.enabled;
-  track.enabled = newEnabled;
+    const newEnabled = !track.enabled;
+    track.enabled = newEnabled;
 
-  setIsVideo(newEnabled);
+    setIsVideo(newEnabled);
 
-  socket.emit("update-user-data", {
-    name: userInfo.name,
-    mic: isVoice,
-    camera: newEnabled,
-  });
-};
-  
-const toggleAudio = () => {
-  const track = paramsRef.current.audioTrack;
-  if (!track) return;
+    socket.emit("update-user-data", {
+      name: userInfo.name,
+      mic: isVoice,
+      camera: newEnabled,
+    });
+  };
 
-  const newEnabled = !track.enabled;
-  track.enabled = newEnabled;
+  const toggleAudio = () => {
+    const track = paramsRef.current.audioTrack;
+    if (!track) return;
 
-  setIsVoice(newEnabled);
+    const newEnabled = !track.enabled;
+    track.enabled = newEnabled;
 
-  socket.emit("update-user-data", {
-    name: userInfo.name,
-    mic: newEnabled,
-    camera: isVideo,
-  });
-};
+    setIsVoice(newEnabled);
+
+    socket.emit("update-user-data", {
+      name: userInfo.name,
+      mic: newEnabled,
+      camera: isVideo,
+    });
+  };
   const [peersMedia, setPeersMedia] = useState({});
 
   const [peers, setPeers] = useState([]);
@@ -102,29 +105,8 @@ const toggleAudio = () => {
   });
 
   ///////////////////////////////////////
-  // start stream video local camera/audio
+  // join room
   /////////////////////////////////
-
-  const streamSuccess = (stream) => {
-    const videoTrack = stream.getVideoTracks()[0];
-    const audioTrack = stream.getAudioTracks()[0];
-
-    if (!videoTrack) {
-      throw new Error("No video track found");
-    }
-    if (!audioTrack) {
-      throw new Error("No audio track found");
-    }
-    paramsRef.current = {
-      videoTrack,
-      audioTrack,
-      ...paramsRef.current,
-    };
-    setLocalStream(stream);
-
-    joinRoom();
-  };
-
   const joinRoom = () => {
     socket.emit(
       "joinRoom",
@@ -140,184 +122,6 @@ const toggleAudio = () => {
       },
     );
   };
-  const screenDisplay = async () => {
-    const stream = await navigator.mediaDevices.getDisplayMedia({
-      audio: false,
-      video: true,
-    });
-    const displayTrack = stream.getVideoTracks()[0];
-    paramsRef.current = {
-      displayTrack,
-      ...paramsRef.current,
-    };
-
-    await producerTransport.current?.produce({
-      track: displayTrack,
-    });
-  };
-
-  const getLocalStream = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: {
-          width: {
-            min: 640,
-            max: 1920,
-          },
-          height: {
-            min: 400,
-            max: 1080,
-          },
-        },
-      });
-
-      await streamSuccess(stream);
-    } catch (error: any) {
-      console.log(error.message);
-    }
-  };
-
-  //////////////////////////////
-  ///connect transport
-  ////////////////////////
-
-  const connectSendTransport = async () => {
-    const producer = await producerTransport.current?.produce({
-      track: paramsRef.current.videoTrack,
-    });
-
-    await producerTransport.current?.produce({
-      track: paramsRef.current.audioTrack,
-    });
-
-    producer?.on("trackended", () => {
-      console.log("track ended");
-    });
-    producer?.on("transportclose", () => {
-      console.log("transport closed");
-    });
-  };
-
-  //////////////////////////////
-  ///create transport
-  ////////////////////////
-  const createSendTransport = async () => {
-    const transportOptions = await new Promise((resolve) => {
-      socket.emit(
-        "createWebRtcTransport",
-        { consumer: false },
-        ({ params }) => {
-          resolve(params);
-        },
-      );
-    });
-
-    console.log("Received transport options:", transportOptions);
-
-    producerTransport.current =
-      deviceRef.current?.createSendTransport(
-        transportOptions as mediasoupClient.types.TransportOptions,
-      ) || null;
-
-    producerTransport.current?.on(
-      "connect",
-      async ({ dtlsParameters }, callback, errBack) => {
-        try {
-          socket.emit("transport-connect", {
-            dtlsParameters,
-          });
-
-          console.log("Transport connected");
-          callback();
-        } catch (err) {
-          errBack(err);
-        }
-      },
-    );
-    producerTransport.current?.on(
-      "produce",
-      async (parameters, callback, errback) => {
-        try {
-          socket.emit(
-            "transport-produce",
-            {
-              kind: parameters.kind,
-              rtpParameters: parameters.rtpParameters,
-              appData: parameters.appData,
-            },
-            ({ id, producersExist }) => {
-              callback({ id });
-              //////get here in line 237
-              if (producersExist) getProducers();
-            },
-          );
-        } catch (err) {
-          errback(err);
-        }
-      },
-    );
-    connectSendTransport();
-  };
-
-  const createDevice = async () => {
-    try {
-      console.log(
-        "Received router RTP capabilities:",
-        rtpCapabilitiesRef.current,
-      );
-
-      const device = new mediasoupClient.Device();
-      await device.load({
-        routerRtpCapabilities: rtpCapabilitiesRef.current,
-      });
-      deviceRef.current = device;
-
-      createSendTransport();
-
-      console.log("Device loaded");
-    } catch (error) {
-      console.error("Error creating device:", error);
-    }
-  };
-
-  const signalNewConsumerTransport = async (producerId: string) => {
-    const transportOptions = await new Promise((resolve) => {
-      socket.emit("createWebRtcTransport", { consumer: true }, ({ params }) => {
-        resolve(params);
-      });
-    });
-
-    console.log("Received recv transport options:", transportOptions);
-
-    recvTransportRef.current = deviceRef.current?.createRecvTransport(
-      transportOptions as mediasoupClient.types.TransportOptions,
-    );
-    recvTransportRef.current?.on(
-      "connect",
-      async ({ dtlsParameters }, callback, errBack) => {
-        try {
-          socket.emit("transport-recv-connect", {
-            dtlsParameters,
-            serverConsumerTransportId: transportOptions.id,
-          });
-
-          console.log("Recv transport connected");
-          callback();
-        } catch (err) {
-          errBack(err);
-        }
-      },
-    );
-    connectRecvTransport(
-      recvTransportRef.current,
-      producerId,
-      transportOptions.id,
-    );
-  };
-
-  // NOTE: avoid attaching listeners that access refs during render —
-  // listeners are set up inside useEffect below.
 
   const getProducers = () => {
     socket.emit("getProducers", (producersId) => {
@@ -330,65 +134,38 @@ const toggleAudio = () => {
     });
   };
 
+  //////////////////////////////
+  // Transport and Producer
+  ////////////////////////
+  const { createSendTransport, createDevice } = useTransport({
+    producerTransport,
+    paramsRef,
+    socket,
+    deviceRef,
+    rtpCapabilitiesRef,
+    mediasoupClient,
+    getProducers,
+  });
+  /////////////////////////
+  ///////////media data
+  /////////////////////////
+
+  const { getLocalStream, screenDisplay } = useGetMedia({
+    paramsRef,
+    setLocalStream,
+    joinRoom,
+  });
+
   /////////////
   ///connect consumer transport
   /////////////////////
 
-  const connectRecvTransport = async (
-    recvTransport,
-    producerId,
-    serverConsumerTransportId,
-  ) => {
-    socket.emit(
-      "consume",
-      {
-        rtpCapabilities: deviceRef.current!.rtpCapabilities,
-        remoteProducerId: producerId,
-        serverConsumerTransportId,
-      },
-      async ({ params }) => {
-        if (params.error) return;
-
-        const consumer = await recvTransport.consume({
-          id: params.id,
-          producerId: params.producerId,
-          kind: params.kind,
-          rtpParameters: params.rtpParameters,
-        });
-
-        const track = consumer.track;
-        const socketId = params.peer.socketId;
-
-        setPeersMedia((prev) => {
-          const prevPeer = prev[socketId] || {
-            name: params.peer.name,
-            mic: params.peer.mic,
-            camera: params.peer.camera,
-            videoStream: new MediaStream(),
-            audioStream: new MediaStream(),
-          };
-
-          console.log("kind:", params.kind);
-          if (params.kind === "video") {
-            prevPeer.videoStream.addTrack(track);
-          }
-
-          if (params.kind === "audio") {
-            prevPeer.audioStream.addTrack(track);
-          }
-
-          return {
-            ...prev,
-            [socketId]: prevPeer,
-          };
-        });
-
-        socket.emit("consumer-resume", {
-          serverConsumerId: params.serverConsumerId,
-        });
-      },
-    );
-  };
+  const { signalNewConsumerTransport } = useConsume({
+    socket,
+    recvTransportRef,
+    deviceRef,
+    setPeersMedia,
+  });
 
   useEffect(() => {
     socket.connect();
