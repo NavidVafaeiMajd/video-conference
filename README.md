@@ -11,10 +11,7 @@
 ## 1. Overview
 
 
-```md
-[https://github.com/user-attachments/assets/2bf173bb-807d-4341-ab03-350f6ac1ca0f
-](https://github.com/user-attachments/assets/2bf173bb-807d-4341-ab03-350f6ac1ca0f)
-```
+https://github.com/user-attachments/assets/2bf173bb-807d-4341-ab03-350f6ac1ca0f
 
 
 Video Conference is a browser-based real-time video conferencing application that allows multiple users to join a shared room and communicate through audio and video.
