@@ -12,7 +12,7 @@
 
 
 ```md
-<video src="./public/video_2026-08-22_17-03-15.mp4" controls></video>
+https://github.com/user-attachments/assets/2bf173bb-807d-4341-ab03-350f6ac1ca0f
 ```
 
 
