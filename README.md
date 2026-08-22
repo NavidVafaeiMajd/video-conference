@@ -10,6 +10,12 @@
 
 ## 1. Overview
 
+
+```md
+<video src="./public/video_2026-08-22_17-03-15.mp4" controls></video>
+```
+
+
 Video Conference is a browser-based real-time video conferencing application that allows multiple users to join a shared room and communicate through audio and video.
 
 The application is implemented as a client-side React/Next.js application and uses **mediasoup** on the media layer and **Socket.IO** for signaling and real-time room communication.
@@ -854,132 +860,6 @@ B sees A removed
 This section should contain short GIF recordings for important product flows.
 
 The objective is not decoration; the GIFs act as lightweight visual evidence that the feature works correctly.
-
-## GIF 01 — Create Room
-
-**Scenario**
-
-```text
-Open application
-→ Enter room title
-→ Enter user name
-→ Create room
-→ Enter conference
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Create Room](./docs/gifs/create-room.gif)
-```
-
----
-
-## GIF 02 — Join Room
-
-**Scenario**
-
-```text
-User A creates room
-→ User B opens same room
-→ User B joins
-→ Both participants appear
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Join Room](./docs/gifs/join-room.gif)
-```
-
----
-
-## GIF 03 — Audio Toggle
-
-**Scenario**
-
-```text
-Join room
-→ Disable microphone
-→ Verify local state
-→ Verify remote participant state
-→ Enable microphone
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Audio Toggle](./docs/gifs/audio-toggle.gif)
-```
-
----
-
-## GIF 04 — Camera Toggle
-
-**Scenario**
-
-```text
-Camera ON
-→ Camera OFF
-→ Remote participant sees camera disabled
-→ Camera ON
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Camera Toggle](./docs/gifs/camera-toggle.gif)
-```
-
----
-
-## GIF 05 — Screen Sharing
-
-**Scenario**
-
-```text
-Join room
-→ Start screen share
-→ Remote user receives shared screen
-→ Stop screen share
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Screen Sharing](./docs/gifs/screen-sharing.gif)
-```
-
----
-
-## GIF 06 — Participant Leave
-
-**Scenario**
-
-```text
-Two users in room
-→ User B leaves
-→ User A receives producer-closed / participant update
-→ B disappears from UI
-```
-
-**Evidence**
-
-> Add GIF here
-
-```md
-![Participant Leave](./docs/gifs/participant-leave.gif)
-```
 
 ---
 
